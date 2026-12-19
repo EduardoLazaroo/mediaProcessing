@@ -1,4 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
 venv/
 .venv/
+
+# Variáveis de ambiente (use .env.example como modelo)
 .env
-frames/
+
+# Sistema / IDE
+.DS_Store
+.idea/
+.vscode/
