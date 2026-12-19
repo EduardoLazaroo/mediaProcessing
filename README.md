@@ -1,100 +1,143 @@
-# 📽️ MediaProcessing – Plataforma de Análise Multimodal de Vídeo com IA Generativa
+# MediaProcessing — Análise multimodal de vídeo com IA
 
-**MediaProcessing** é uma plataforma e pipeline modular de processamento audiovisual inteligente. O sistema automatiza a decomposição de vídeos em múltiplos fluxos de informação, orquestrando visão computacional (**OpenCV**), processamento de sinal acústico (**FFmpeg**), reconhecimento automático de fala (**Whisper ASR**), análise visual e semântica com modelos de linguagem multimodais (**OpenAI GPT-4o Vision**), geração de roteiros de dublagem adaptativa e síntese de voz (**TTS**), tudo centralizado em uma interface web reativa desenvolvida com **Streamlit**.
+Pipeline em Python que decompõe um vídeo em frames e áudio, transcreve a fala, descreve as cenas com GPT-4o Vision, cruza as duas fontes e gera insights, roteiro de narração e áudio TTS, tudo exibido em um dashboard Streamlit.
 
----
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4o%20%7C%20Whisper%20%7C%20TTS-412991?logo=openai&logoColor=white)](https://platform.openai.com/)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
-## 🏛️ Arquitetura do Pipeline Multimodal
+> Contexto: projeto de estudo desenvolvido em julho/agosto de 2025 para explorar a combinação de visão computacional, reconhecimento de fala e modelos de linguagem multimodais.
 
-O pipeline adota uma estrutura em grafo bifurcado com convergência cognitiva:
+## Sobre
 
-![Arquitetura do Pipeline Multimodal](evidencias/arquitetura_pipeline_multimodal.png)
+O vídeo de entrada segue dois ramos. No visual, o OpenCV salva um frame a cada 30 quadros e cada imagem é descrita pelo GPT-4o Vision. No sonoro, o FFmpeg extrai o áudio em mono a 16 kHz e o Whisper (modelo `base`, local) faz a transcrição, que depois é resumida pelo GPT-4o (resumo, tópicos, sentimentos, personagens).
 
-### Etapas e Módulos do Fluxo:
-1. **Ingestão Audiovisual**: Recebe o vídeo original (`assets/video.mp4` – 640x360 pixels, 23.98 fps, 2.568 frames totais, 107.1 segundos de duração).
-2. **Decomposição em Dois Ramos**:
-   - **Ramo Visual (OpenCV)**: Amostragem temporal a cada 30 frames (1,25 segundo), gerando 86 imagens JPEG balanceadas.
-   - **Ramo Sonoro (FFmpeg)**: Extração da faixa de áudio em canal mono mono-canal e frequência de 16 kHz (`outputs/audio.mp3` – 314,4 KB).
-3. **Extração de Sinais com IA**:
-   - **Transcrição Fonética (Whisper)**: Conversão acústica para texto estruturado (`outputs/transcription.txt` – 889 caracteres, 167 palavras).
-   - **Análise Semântica de Texto (GPT-4o)**: Extração de resumo, tópicos-chave e tom emocional (`outputs/analysis.json`).
-   - **Inspeção Visual por Frame (GPT-4o Vision)**: Descrição detalhada do conteúdo cênico, personagens e iluminação dos 86 frames (`outputs/frames_analysis.json`).
-4. **Fusão Cognitiva Multimodal**: Cruzamento das transcrições com as descrições visuais para reconstrução de contexto, arcos emocionais e metáforas narrativas (`outputs/multimodal_understanding.json` – 3.225 caracteres).
-5. **Geração de Artefatos Downstream**:
-   - **Insights e Reflexões**: Extração de lições éticas, educacionais e socioemocionais (`outputs/insights.json`).
-   - **Roteiro de Dublagem Narrativa**: Criação de roteiro adaptado em três atos — Início, Meio e Fim (`outputs/dubbing_script.txt` – 2.140 caracteres).
-   - **Síntese de Voz (TTS)**: Conversão do roteiro em faixa de áudio de alta fidelidade (`outputs/dubbing_audio.mp3` – 3,56 MB).
-6. **Interface Reativa (Streamlit)**: Dashboard interativo (`app.py`) com player de vídeo, carrossel de frames com slider, visualizador de metadados e player de áudio integrado.
+As duas saídas convergem em uma etapa de compreensão multimodal, que pede ao modelo uma leitura combinada de fala e imagem. Dela saem os artefatos finais: insights educacionais e socioemocionais, um roteiro de narração em três atos e o áudio desse roteiro sintetizado com o TTS da OpenAI.
 
----
+Cada etapa é um script independente que lê e grava arquivos em `outputs/`. Assim o dashboard funciona só com os artefatos já gerados, sem chamar a API, e cada fase pode ser refeita isoladamente.
 
-## 📊 Análise Fotométrica e Mapeamento Temporal dos Frames
+![Arquitetura do pipeline](evidencias/arquitetura_pipeline_multimodal.png)
 
-Abaixo está a curva de evolução fotométrica (luminância Y e canais RGB) dos 86 frames extraídos ao longo da linha do tempo do vídeo:
+## Funcionalidades
 
-![Decomposição Temporal dos Frames e Áudio](evidencias/decomposicao_multimodal_frames_audio.png)
+- Extração de frames (OpenCV) e de áudio (FFmpeg)
+- Transcrição local com Whisper
+- Análise textual da transcrição com GPT-4o (JSON com resumo, tópicos, sentimentos e personagens)
+- Descrição visual de cada frame com GPT-4o Vision
+- Compreensão multimodal, insights e roteiro de dublagem gerados por GPT-4o
+- Narração do roteiro com OpenAI TTS (`tts-1`)
+- Dashboard Streamlit com player do vídeo, navegação pelos frames, textos gerados, botão para gerar a narração e botão para reprocessar todas as análises
 
-### Métricas Computacionais Extraídas:
-- **Frame 0005 (04,1s)**: R=126.5, G=134.1, B=149.2 | Luminância Y=133.6 (cena aberta diurna com céu claro).
-- **Frame 0025 (20,8s)**: R=80.4, G=98.6, B=22.7 | Luminância Y=84.5 (ambiente de selva densa com vegetação escura).
-- **Frame 0055 (45,8s)**: R=71.6, G=130.0, B=76.4 | Luminância Y=106.4 (predomínio de folhagens e luz filtrada).
-- **Frame 0080 (66,7s)**: R=47.5, G=63.5, B=25.4 | Luminância Y=54.4 (cena sombreada noturna/crepuscular).
+## Demonstração
 
----
+Transcrição, análise textual e navegação pelos frames com a descrição gerada:
 
-## 🛠️ Tecnologias e Bibliotecas Utilizadas
+![Transcrição e frames](docs/screenshots/01-transcricao-e-frames.png)
 
-| Componente | Tecnologia | Papel no Pipeline |
-| :--- | :--- | :--- |
-| **Interface Interativa** | Streamlit 1.65+ | Dashboard web reativo com players de mídia e sliders |
-| **Visão Computacional** | OpenCV 4.10+ (`cv2`) | Decodificação do vídeo, amostragem e escrita de frames |
-| **Processamento de Áudio** | FFmpeg & `ffmpeg-python` | Separação de canais, normalização de taxa de amostragem |
-| **IA de Fala (ASR)** | OpenAI Whisper | Transcrição fonética de alta fidelidade |
-| **IA de Visão & Texto** | OpenAI GPT-4o / GPT-4o Vision | Análise visual por imagem e síntese de contexto multimodal |
-| **Síntese de Fala (TTS)** | OpenAI TTS Engine | Geração de narração humana a partir do roteiro |
-| **Manipulação de Imagens** | Pillow (PIL) & NumPy | Álgebra linear de pixels e exibição gráfica |
+Compreensão multimodal (fala + imagem):
 
----
+![Compreensão multimodal](docs/screenshots/02-compreensao-multimodal.png)
 
-## 📁 Estrutura de Diretórios e Artefatos
+Roteiro de narração e player do áudio gerado:
 
-```
+![Dublagem](docs/screenshots/03-dublagem.png)
+
+## Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Interface | Streamlit |
+| Vídeo e frames | OpenCV |
+| Áudio | FFmpeg + ffmpeg-python |
+| Fala → texto | OpenAI Whisper (local, modelo `base`) |
+| Texto e visão | OpenAI GPT-4o / GPT-4o Vision |
+| Texto → fala | OpenAI TTS (`tts-1`) |
+| Configuração | python-dotenv |
+
+## Estrutura do projeto
+
+```text
 mediaProcessing/
-├── assets/
-│   └── video.mp4                   # Vídeo de entrada (107.1s, 4.86 MB)
-├── outputs/
-│   ├── frames/                     # 86 frames JPEG extraídos pelo OpenCV
-│   ├── audio.mp3                   # Trilha de áudio extraída pelo FFmpeg (314 KB)
-│   ├── transcription.txt           # Transcrição gerada pelo Whisper (889 chars)
-│   ├── analysis.json               # Análise textual de sentimentos e tópicos
-│   ├── frames_analysis.json        # Análise visual detalhada dos 86 frames
-│   ├── multimodal_understanding.json # Síntese cognitiva combinada (3.225 chars)
-│   ├── insights.json               # Reflexões pedagógicas e socioemocionais
-│   ├── dubbing_script.txt          # Roteiro de narração em 3 atos
-│   └── dubbing_audio.mp3           # Áudio sintetizado de dublagem (3.56 MB)
-├── evidencias/                     # Evidências gráficas e logs da validação real
-├── app.py                          # Aplicação web Streamlit completa
-├── main.py                         # Orquestrador do pipeline via terminal
-└── requirements.txt                # Dependências Python
+├── app.py                        # Dashboard Streamlit
+├── main.py                       # Etapas iniciais: frames, áudio, transcrição e análise dos frames
+├── extract_frames.py             # 1 frame a cada 30 quadros → outputs/frames/
+├── extract_audio.py              # Áudio mono 16 kHz → outputs/audio.mp3
+├── transcribe_audio.py           # Whisper → outputs/transcription.txt
+├── analyze_transcription.py      # GPT-4o → outputs/analysis.json
+├── analyze_frames.py             # GPT-4o Vision → outputs/frames_analysis.json
+├── multimodal_understanding.py   # → outputs/multimodal_understanding.json
+├── generate_insights.py          # → outputs/insights.json
+├── generate_dubbing_script.py    # → outputs/dubbing_script.txt
+├── generate_dubbing_audio.py     # TTS → outputs/dubbing_audio.mp3
+├── assets/video.mp4              # Vídeo de entrada
+├── outputs/                      # Artefatos já gerados (o dashboard abre sem API)
+└── evidencias/                   # Diagrama, gráfico de frames/áudio e log de validação
 ```
 
----
+## Como executar
 
-## 🚀 Como Executar Localmente
+### Pré-requisitos
 
-### 1. Instalar Dependências
+- Python 3.10 ou superior (testado com 3.12)
+- [FFmpeg](https://ffmpeg.org/) instalado no sistema
+- Chave da API da OpenAI, apenas para regerar as análises
+
+### Instalação
+
 ```bash
+git clone https://github.com/EduardoLazaroo/mediaProcessing.git
+cd mediaProcessing
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Configurar Chave de API da OpenAI
-Crie um arquivo `.env` na raiz do projeto:
-```env
-OPENAI_API_KEY=sk-sua-chave-aqui
+O pacote `openai-whisper` instala o PyTorch. Se for usar só o dashboard com os artefatos existentes, bastam `streamlit` e `Pillow`.
+
+### Variáveis de ambiente
+
+```bash
+cp .env.example .env             # e preencha OPENAI_API_KEY
 ```
 
-### 3. Iniciar o Dashboard Streamlit
+### Rodando
+
 ```bash
+# dashboard (abre em http://localhost:8501)
 streamlit run app.py
+
+# pipeline pelo terminal
+python main.py                       # frames, áudio, transcrição e análise visual
+python analyze_transcription.py
+python multimodal_understanding.py
+python generate_insights.py
+python generate_dubbing_script.py
+python generate_dubbing_audio.py
 ```
-O navegador abrirá automaticamente em `http://localhost:8501`.
+
+As etapas com GPT-4o e TTS consomem créditos da API; a análise visual faz uma chamada por frame (86 no vídeo de exemplo).
+
+## Resultados
+
+Execução com o vídeo de exemplo (`evidencias/log_execucao_real.txt`; frames e áudio conferidos novamente nesta revisão):
+
+| Etapa | Resultado |
+|---|---|
+| Vídeo de entrada | 640 × 360, 23,98 fps, 2.568 quadros, 107,1 s |
+| Frames extraídos | 86 (1 a cada 30 quadros) |
+| Áudio extraído | mono 16 kHz, 314 KB |
+| Transcrição | 889 caracteres, 167 palavras |
+| Narração TTS | 3,56 MB, 3 min 06 s |
+
+![Luminância e canais RGB dos frames ao longo do vídeo](evidencias/decomposicao_multimodal_frames_audio.png)
+
+A transcrição mostra uma limitação do Whisper `base` em trechos cantados: o refrão foi transcrito como "Atona, Matata". Mesmo assim, a etapa multimodal reconstruiu o contexto correto ao cruzar a fala com as descrições visuais.
+
+## Autor
+
+**Eduardo Lázaro** — [GitHub](https://github.com/EduardoLazaroo) · [LinkedIn](https://www.linkedin.com/in/eduardo-lazaro666/)
+
+## Licença
+
+Código distribuído sob a licença MIT. Veja [LICENSE](LICENSE). O vídeo de exemplo e os frames derivados pertencem aos seus respectivos detentores de direitos.
