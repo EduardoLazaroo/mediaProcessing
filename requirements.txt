@@ -1,0 +1,7 @@
+streamlit>=1.30
+opencv-python>=4.8
+ffmpeg-python>=0.2
+openai-whisper>=20231117
+openai>=1.0
+python-dotenv>=1.0
+Pillow>=10.0
