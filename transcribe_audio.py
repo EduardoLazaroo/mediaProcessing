@@ -3,7 +3,7 @@ import os
 
 def transcribe(audio_path, output_path=None, language="pt"):
     print("Carregando modelo Whisper...")
-    model = whisper.load_model("base")  # ou "small", "medium", "large" 
+    model = whisper.load_model("base")  # "small", "medium" e "large" são mais precisos e mais lentos
 
     print(f"Transcrevendo áudio: {audio_path}")
     result = model.transcribe(audio_path, language=language)
@@ -18,3 +18,7 @@ def transcribe(audio_path, output_path=None, language="pt"):
         print(f"\nTranscrição salva em: {output_path}")
 
     return transcription
+
+
+if __name__ == "__main__":
+    transcribe("outputs/audio.mp3", "outputs/transcription.txt")

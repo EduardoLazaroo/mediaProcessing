@@ -3,6 +3,7 @@ import os
 import json
 from PIL import Image
 import subprocess
+import sys
 
 st.set_page_config(page_title="Análise Multimodal de Vídeo", layout="wide")
 
@@ -17,23 +18,6 @@ SCRIPT_PATH = "outputs/dubbing_script.txt"
 AUDIO_PATH = "outputs/dubbing_audio.mp3"
 
 st.title("📽️ Análise Multimodal de Vídeo com IA")
-
-# Função para executar scripts e mostrar output no Streamlit
-def run_script(script_name):
-    with st.spinner(f"Executando {script_name}..."):
-        try:
-            result = subprocess.run(
-                ["python", script_name],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            st.success(f"{script_name} executado com sucesso!")
-            st.text(result.stdout)
-            if result.stderr:
-                st.warning(f"Warnings/errors:\n{result.stderr}")
-        except subprocess.CalledProcessError as e:
-            st.error(f"Erro ao executar {script_name}:\n{e.stderr}")
 
 # --- Exibe o vídeo ---
 st.subheader("🎬 Vídeo Original")
@@ -63,7 +47,8 @@ with col2:
             st.markdown(f"**Resumo:** {analise.get('resumo', '')}")
             st.markdown(f"**Tópicos:** {', '.join(analise.get('topicos', []))}")
             st.markdown(f"**Sentimentos:** {analise.get('sentimentos', '')}")
-            st.markdown(f"**Personagens:** {', '.join(analise.get('personagens', []))}")
+            if analise.get("personagens"):
+                st.markdown(f"**Personagens:** {', '.join(analise['personagens'])}")
     else:
         st.warning("Análise textual não encontrada.")
 
@@ -97,12 +82,8 @@ if os.path.exists(MULTIMODAL_PATH):
     with open(MULTIMODAL_PATH, "r", encoding="utf-8") as f:
         multimodal = json.load(f)
 
-    resumo_geral = str(multimodal.get("resumo", "")).replace("\n", " ").strip()
-    st.markdown(f"**Resumo Geral:** {resumo_geral}")
-    
-    st.markdown("**Correlação entre Texto e Imagem:**")
-    for item in multimodal.get("correlacoes", []):
-        st.markdown(f"- {str(item).strip()}")
+    # multimodal_understanding.py grava o texto gerado na chave "compreensao_multimodal"
+    st.markdown(multimodal.get("compreensao_multimodal", "Sem análise disponível."))
 else:
     st.warning("Compreensão multimodal não encontrada.")
 
@@ -128,51 +109,45 @@ st.subheader("🗣️ Script de Dublagem")
 if os.path.exists(SCRIPT_PATH):
     with open(SCRIPT_PATH, "r", encoding="utf-8") as f:
         script = f.read()
-    st.markdown(f"```\n{script}\n```")
+    st.markdown(script)
 else:
     st.warning("Script de dublagem não encontrado.")
 
 st.markdown("---")
 
 def run_script(script_name):
-    try:
-        print(f"Iniciando execução de: {script_name}")
-        result = subprocess.run(["python", script_name], capture_output=True, text=True)
-        print("STDOUT:\n", result.stdout)
-        print("STDERR:\n", result.stderr)
-        return result.returncode == 0
-    except Exception as e:
-        print("Erro ao executar script:", e)
-        return False
+    """Executa uma etapa do pipeline e mostra a saída de erro, se houver."""
+    result = subprocess.run([sys.executable, script_name], capture_output=True, text=True)
+    if result.returncode != 0:
+        st.error(f"Erro ao executar {script_name}:\n{result.stderr}")
+    return result.returncode == 0
+
 
 # --- Botão para gerar áudio da dublagem ---
 if st.button("Gerar áudio da dublagem"):
-    st.write("Iniciando geração do áudio da dublagem...")
-    print("Botão de dublagem clicado")
-
-    success = run_script("generate_dubbing_audio.py")
-
+    with st.spinner("Gerando áudio da dublagem..."):
+        success = run_script("generate_dubbing_audio.py")
     if success:
         st.success("Áudio gerado com sucesso!")
-        print("Script de dublagem executado com sucesso.")
-    else:
-        st.error("Erro ao gerar o áudio.")
-        print("Script de dublagem falhou.")
-
-    st.rerun()
+        st.rerun()
 
 st.markdown("---")
 
 # --- Botão para reprocessar todas análises ---
 if st.button("Reprocessar todas análises e gerar artefatos"):
-    run_script("transcribe_audio.py")
-    run_script("analyze_transcription.py")
-    run_script("analyze_frames.py")
-    run_script("multimodal_understanding.py")
-    run_script("generate_insights.py")
-    run_script("generate_dubbing_script.py")
-    st.success("Reprocessamento completo!")
-    st.rerun()
+    etapas = [
+        "transcribe_audio.py",
+        "analyze_transcription.py",
+        "analyze_frames.py",
+        "multimodal_understanding.py",
+        "generate_insights.py",
+        "generate_dubbing_script.py",
+    ]
+    with st.spinner("Reprocessando análises..."):
+        ok = all(run_script(etapa) for etapa in etapas)
+    if ok:
+        st.success("Reprocessamento completo!")
+        st.rerun()
 
 st.markdown("---")
 
