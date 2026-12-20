@@ -1,5 +1,7 @@
 # MediaProcessing — Análise multimodal de vídeo com IA
 
+![MediaProcessing — Análise multimodal de vídeo com IA](docs/thumbnail.webp)
+
 Pipeline em Python que decompõe um vídeo em frames e áudio, transcreve a fala, descreve as cenas com GPT-4o Vision, cruza as duas fontes e gera insights, roteiro de narração e áudio TTS, tudo exibido em um dashboard Streamlit.
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
